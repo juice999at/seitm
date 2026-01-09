@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>客人信息填写 - 艾尔肯火龙洞管理系统</title>
+    <!-- 预编译的 Tailwind CSS -->
+    <link href="vendor/css/tailwind.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="vendor/css/font-awesome.min.css" rel="stylesheet">
+    
+    <style>
+        /* 自定义动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease forwards;
+        }
+        
+        /* 自定义表单样式 */
+        .form-input:focus {
+            outline: none;
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div class="min-h-screen flex flex-col">
+        <!-- 顶部标题栏 -->
+        <header class="bg-primary text-white py-4 px-6 shadow-lg">
+            <div class="flex items-center justify-between">
+                <h1 class="text-xl font-bold">客人信息填写</h1>
+                <div class="flex items-center">
+                    <i class="fa fa-clock-o mr-2"></i>
+                    <span id="current-time"></span>
+                </div>
+            </div>
+        </header>
+        
+        <!-- 主要内容区域 -->
+        <main class="flex-1 p-6">
+            <div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-6 animate-fadeIn">
+                <!-- 欢迎信息 -->
+                <div class="text-center mb-8">
+                    <i class="fa fa-users text-4xl text-primary mb-3"></i>
+                    <h2 class="text-xl font-bold text-gray-800 mb-2">欢迎入住艾尔肯火龙洞</h2>
+                    <p class="text-gray-600">请填写以下信息完成入住登记</p>
+                </div>
+                
+                <!-- 客人信息表单 -->
+                <form id="guest-info-form">
+                    <div class="space-y-4">
+                        <!-- 姓名 -->
+                        <div>
+                            <label for="guest-name" class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" id="guest-name" required class="w-full border border-gray-300 rounded-md px-4 py-3 form-input" placeholder="请输入您的姓名">
+                        </div>
+                        
+                        <!-- 性别 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">性别 <span class="text-danger">*</span></label>
+                            <div class="flex space-x-4">
+                                <label class="flex items-center space-x-2">
+                                    <input type="radio" name="gender" value="男" required class="text-primary focus:ring-primary border-gray-300">
+                                    <span class="text-sm text-gray-700">男</span>
+                                </label>
+                                <label class="flex items-center space-x-2">
+                                    <input type="radio" name="gender" value="女" required class="text-primary focus:ring-primary border-gray-300">
+                                    <span class="text-sm text-gray-700">女</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <!-- 民族 -->
+                        <div>
+                            <label for="guest-ethnicity" class="block text-sm font-medium text-gray-700 mb-1">民族 <span class="text-danger">*</span></label>
+                            <select id="guest-ethnicity" required class="w-full border border-gray-300 rounded-md px-4 py-3 form-input">
+                                <option value="">请选择民族</option>
+                                <option value="汉">汉</option>
+                                <option value="维吾尔">维吾尔</option>
+                                <option value="哈萨克">哈萨克</option>
+                                <option value="回">回</option>
+                                <option value="柯尔克孜">柯尔克孜</option>
+                                <option value="蒙古">蒙古</option>
+                                <option value="塔吉克">塔吉克</option>
+                                <option value="锡伯">锡伯</option>
+                                <option value="满">满</option>
+                                <option value="乌孜别克">乌孜别克</option>
+                                <option value="俄罗斯">俄罗斯</option>
+                                <option value="达斡尔">达斡尔</option>
+                                <option value="塔塔尔">塔塔尔</option>
+                            </select>
+                        </div>
+                        
+                        <!-- 手机号码 -->
+                        <div>
+                            <label for="guest-phone" class="block text-sm font-medium text-gray-700 mb-1">手机号码 <span class="text-danger">*</span></label>
+                            <input type="tel" id="guest-phone" required class="w-full border border-gray-300 rounded-md px-4 py-3 form-input" placeholder="请输入您的手机号码">
+                        </div>
+                    </div>
+                    
+                    <!-- 提交按钮 -->
+                    <div class="mt-8">
+                        <button type="submit" class="w-full bg-primary hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-md transition-all duration-200 flex items-center justify-center">
+                            <i class="fa fa-paper-plane mr-2"></i>
+                            提交信息
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </main>
+        
+        <!-- 底部信息 -->
+        <footer class="bg-gray-800 text-white py-4 px-6 text-center text-sm">
+            <p>艾尔肯火龙洞管理系统 © 2026</p>
+        </footer>
+    </div>
+    
+    <!-- 成功提示弹窗 -->
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-6 text-center max-w-sm mx-4 animate-fadeIn">
+            <div class="text-green-500 text-4xl mb-4">
+                <i class="fa fa-check-circle"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">提交成功！</h3>
+            <p class="text-gray-600 mb-6">您的信息已提交成功，工作人员将为您办理入住手续。</p>
+            <button id="close-success-modal" class="bg-primary hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-md transition-all duration-200">
+                确认
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        // 设置当前时间
+        function setCurrentDateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('zh-CN', { hour12: false });
+            const dateString = now.toLocaleDateString('zh-CN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'long'
+            });
+            document.getElementById('current-time').textContent = `${dateString} ${timeString}`;
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化BroadcastChannel
+            initBroadcastChannel();
+            
+            // 设置当前时间
+            setCurrentDateTime();
+            setInterval(setCurrentDateTime, 1000);
+            
+            // 表单提交事件
+            document.getElementById('guest-info-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // 收集表单数据
+                const guestInfo = {
+                    name: document.getElementById('guest-name').value,
+                    gender: document.querySelector('input[name="gender"]:checked').value,
+                    ethnicity: document.getElementById('guest-ethnicity').value,
+                    phone: document.getElementById('guest-phone').value,
+                    timestamp: new Date().toISOString()
+                };
+                
+                // 发送数据到主页面
+                sendGuestInfo(guestInfo);
+            });
+            
+            // 成功弹窗关闭事件
+            document.getElementById('close-success-modal').addEventListener('click', function() {
+                document.getElementById('success-modal').classList.add('hidden');
+                // 重置表单
+                document.getElementById('guest-info-form').reset();
+            });
+        });
+        
+        // 初始化BroadcastChannel
+        let broadcastChannel = null;
+        function initBroadcastChannel() {
+            // 检查BroadcastChannel支持情况
+            if ('BroadcastChannel' in window) {
+                broadcastChannel = new BroadcastChannel('hostel-system');
+            }
+        }
+        
+        // 发送客人信息到主页面
+        function sendGuestInfo(info) {
+            console.log('Sending guest info:', info);
+            // 使用localStorage作为数据传输方式
+            localStorage.setItem('hostel-guest-form-data', JSON.stringify(info));
+            localStorage.setItem('hostel-guest-form-timestamp', Date.now());
+            console.log('LocalStorage set successfully');
+            
+            // 使用BroadcastChannel发送消息
+            if (broadcastChannel) {
+                console.log('Using BroadcastChannel to send message');
+                broadcastChannel.postMessage({ 
+                    type: 'GUEST_FORM_SUBMITTED', 
+                    data: info 
+                });
+            } else {
+                // 备选方案：使用localStorage的时间戳触发存储事件
+                console.log('BroadcastChannel not available, using localStorage fallback');
+                localStorage.setItem('hostel-broadcast-timestamp', Date.now());
+            }
+            
+            // 显示成功提示
+            document.getElementById('success-modal').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

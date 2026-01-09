@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "chart.js": "^4.4.8",
+    "qrcode": "^1.5.4",
+    "tailwindcss": "^3.4.0",
+    "xlsx": "^0.18.5"
+  },
+  "scripts": {
+    "build:css": "npx tailwindcss -i ./src/css/input.css -o ./vendor/css/tailwind.css --minify",
+    "dev:css": "npx tailwindcss -i ./src/css/input.css -o ./vendor/css/tailwind.css --watch",
+    "serve": "python3 -m http.server 8000"
+  }
+}

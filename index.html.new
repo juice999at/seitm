@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>民宿床位管理系统</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="vendor/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        neutral: '#6B7280',
+                        'neutral-light': '#F3F4F6',
+                        'neutral-dark': '#374151'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    boxShadow: {
+                        card: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .glass-effect {
+                background: rgba(255, 255, 255, 0.7);
+                backdrop-filter: blur(10px);
+                -webkit-backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+            }
+            .scrollbar-thin {
+                scrollbar-width: thin;
+            }
+            .scrollbar-thin::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-track {
+                background: #f1f1f1;
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb {
+                background: #888;
+                border-radius: 3px;
+            }
+            .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+                background: #555;
+            }
+        }
+        
+        /* 自定义动画 */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+    
+    <style>
+        /* 基础样式 */
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* 自定义表格样式 */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        /* 自定义按钮样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            line-height: 1.5;
+            border-radius: 0.375rem;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        
+        .btn-primary {
+            background-color: #3B82F6;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #2563EB;
+        }
+        
+        /* 自定义卡片样式 */
+        .card {
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+        }
+        
+        /* 自定义模态框样式 */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .modal {
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            max-width: 90%;
+            width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        /* 动画 */
+        .fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        /* 加载动画 */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        
+        /* 床位状态样式 */
+        .bed-available {
+            background-color: #10B981;
+        }
+        
+        .bed-occupied {
+            background-color: #F59E0B;
+        }
+        
+        .bed-maintenance {
+            background-color: #F59E0B;
+        }
+        
+        /* 客人状态样式 */
+        .guest-checked-in {
+            color: #10B981;
+        }
+        
+        .guest-overdue {
+            color: #EF4444;
+        }
+        
+        .guest-checked-out {
+            color: #6B7280;
+        }
+        
+        /* 通知样式 */
+        .notification {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-neutral-light">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fa fa-home text-primary text-2xl"></i>
+                        <span class="ml-2 text-xl font-bold text-gray-900">民宿床位管理系统</span>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <!-- 导航链接 -->
+                        <a href="#rooms" class="border-primary text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            房间管理
+                        </a>
+                        <a href="#guests" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            客人管理
+                        </a>
+                        <a href="#settings" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            系统设置
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <!-- 搜索框 -->
+                    <div class="relative rounded-md shadow-sm">
+                        <input type="text" id="search-input" class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md leading-5 bg-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary sm:text-sm" placeholder="搜索...">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa fa-search text-gray-400"></i>
+                        </div>
+                    </div>
+                    <!-- 通知图标 -->
+                    <button class="ml-3 relative p-2 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                        <i class="fa fa-bell text-xl"></i>
+                        <span id="notification-badge" class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-400"></span>
+                    </button>
+                    <!-- 用户菜单 -->
+                    <div class="ml-3 relative">
+                        <div>
+                            <button class="bg-white flex text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                <img class="h-8 w-8 rounded-full" src="https://picsum.photos/200" alt="User">
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 移动端导航菜单 -->
+        <div class="sm:hidden" id="mobile-menu">
+            <div class="pt-2 pb-3 space-y-1">
+                <a href="#rooms" class="bg-primary text-white block pl-3 pr-4 py-2 border-l-4 text-base font-medium">
+                    房间管理
+                </a>
+                <a href="#guests" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">
+                    客人管理
+                </a>
+                <a href="#settings" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">
+                    系统设置
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 主要内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- 仪表盘部分 -->
+        <section class="mb-8">
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <div class="flex flex-wrap justify-between items-center">
+                    <div class="mb-4 sm:mb-0">
+                        <h2 class="text-2xl font-semibold text-gray-900">仪表盘</h2>
+                        <p class="text-gray-500">实时监控民宿运营状态</p>
+                    </div>
+                    <div class="flex space-x-4">
+                        <button class="btn btn-primary" id="add-room-btn">
+                            <i class="fa fa-plus mr-1"></i>
+                            添加房间
+                        </button>
+                        <button class="btn btn-primary" id="add-guest-btn">
+                            <i class="fa fa-user-plus mr-1"></i>
+                            添加客人
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <!-- 可用床位 -->
+                <div class="bg-white rounded-lg shadow-card p-6">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-blue-100 rounded-full">
+                            <i class="fa fa-bed text-primary text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">可用床位</p>
+                            <h3 class="text-2xl font-semibold text-gray-900" id="available-beds-count">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <!-- 入住客人 -->
+                <div class="bg-white rounded-lg shadow-card p-6">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-green-100 rounded-full">
+                            <i class="fa fa-users text-secondary text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">入住客人</p>
+                            <h3 class="text-2xl font-semibold text-gray-900" id="checked-in-guests-count">0</h3>
+                        </div>
+                    </div>
+                </div>
+                <!-- 超时客人 -->
+                <div class="bg-white rounded-lg shadow-card p-6">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-red-100 rounded-full">
+                            <i class="fa fa-exclamation-triangle text-danger text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-medium text-gray-500">超时客人</p>
+                            <h3 class="text-2xl font-semibold text-gray-900" id="overdue-guests-count">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 图表部分 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <!-- 床位占用率 -->
+                <div class="bg-white rounded-lg shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">床位占用率</h3>
+                    <div class="h-64">
+                        <canvas id="bed-availability-chart"></canvas>
+                    </div>
+                </div>
+                <!-- 房间入住率 -->
+                <div class="bg-white rounded-lg shadow-card p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">房间入住率</h3>
+                    <div class="h-64">
+                        <canvas id="room-occupancy-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 最近入住客人 -->
+            <div class="bg-white rounded-lg shadow-card p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">最近入住客人</h3>
+                    <a href="#guests" class="text-primary hover:text-blue-700 text-sm">查看全部</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">姓名</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">房间</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">入住时间</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-guests-table" class="bg-white divide-y divide-gray-200">
+                            <!-- 最近入住客人数据将通过 JavaScript 动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 房间管理部分 -->
+        <section id="rooms" class="mb-8">
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <h2 class="text-2xl font-semibold text-gray-900">房间管理</h2>
+                <p class="text-gray-500">管理所有房间和床位信息</p>
+            </div>
+            
+            <!-- 房间筛选 -->
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <div class="flex flex-wrap gap-4">
+                    <div>
+                        <label for="room-number-filter" class="block text-sm font-medium text-gray-700 mb-1">房间号</label>
+                        <input type="text" id="room-number-filter" placeholder="搜索房间号" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="room-type-filter" class="block text-sm font-medium text-gray-700 mb-1">房间类型</label>
+                        <select id="room-type-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">全部类型</option>
+                            <option value="standard">标准房</option>
+                            <option value="premium">高级房</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="room-gender-filter" class="block text-sm font-medium text-gray-700 mb-1">性别类型</label>
+                        <select id="room-gender-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">全部</option>
+                            <option value="male-only">全男</option>
+                            <option value="female-only">全女</option>
+                            <option value="mixed">混住</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button id="reset-room-filter" class="btn btn-primary">
+                            重置筛选
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 房间列表 -->
+            <div id="rooms-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 房间卡片将通过 JavaScript 动态生成 -->
+            </div>
+        </section>
+        
+        <!-- 客人管理部分 -->
+        <section id="guests" class="mb-8">
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <h2 class="text-2xl font-semibold text-gray-900">客人管理</h2>
+                <p class="text-gray-500">管理所有客人信息和入住记录</p>
+            </div>
+            
+            <!-- 客人筛选 -->
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <div class="flex flex-wrap gap-4">
+                    <div>
+                        <label for="guest-name-filter" class="block text-sm font-medium text-gray-700 mb-1">客人姓名</label>
+                        <input type="text" id="guest-name-filter" placeholder="搜索客人姓名" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="guest-room-filter" class="block text-sm font-medium text-gray-700 mb-1">房间号</label>
+                        <input type="text" id="guest-room-filter" placeholder="搜索房间号" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="guest-status-filter" class="block text-sm font-medium text-gray-700 mb-1">客人状态</label>
+                        <select id="guest-status-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">全部状态</option>
+                            <option value="checked-in">已入住</option>
+                            <option value="overdue">已超时</option>
+                            <option value="checked-out">已退房</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="guest-gender-filter" class="block text-sm font-medium text-gray-700 mb-1">性别</label>
+                        <select id="guest-gender-filter" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="">全部</option>
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button id="reset-guest-filter" class="btn btn-primary">
+                            重置筛选
+                        </button>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <div class="flex items-center">
+                        <input type="checkbox" id="show-checked-out-guests" class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded">
+                        <label for="show-checked-out-guests" class="ml-2 block text-sm text-gray-700">显示已退房客人</label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 客人列表 -->
+            <div class="bg-white rounded-lg shadow-card p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div>
+                        <button id="import-guest-btn" class="btn btn-primary mr-2">
+                            <i class="fa fa-upload mr-1"></i>
+                            批量导入
+                        </button>
+                        <button id="export-guest-btn" class="btn btn-primary">
+                            <i class="fa fa-download mr-1"></i>
+                            导出数据
+                        </button>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button id="clean-all-overdue-btn" class="btn btn-primary">
+                            <i class="fa fa-exclamation-triangle mr-1"></i>
+                            处理超时
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">姓名</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">性别</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">民族</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">房间</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">床位</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">入住时间</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">预计退房</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="guests-table" class="bg-white divide-y divide-gray-200">
+                            <!-- 客人数据将通过 JavaScript 动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- 分页 -->
+                <div id="pagination" class="flex items-center justify-between mt-4">
+                    <!-- 分页将通过 JavaScript 动态生成 -->
+                </div>
+            </div>
+        </section>
+        
+        <!-- 系统设置部分 -->
+        <section id="settings" class="mb-8">
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <h2 class="text-2xl font-semibold text-gray-900">系统设置</h2>
+                <p class="text-gray-500">管理系统配置和规则</p>
+            </div>
+            
+            <!-- 自定义字段 -->
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">自定义字段</h3>
+                    <button id="add-custom-field-btn" class="btn btn-primary">
+                        <i class="fa fa-plus mr-1"></i>
+                        添加字段
+                    </button>
+                </div>
+                <div id="custom-fields-list">
+                    <!-- 自定义字段将通过 JavaScript 动态生成 -->
+                </div>
+            </div>
+            
+            <!-- 床位价位 -->
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">床位价位</h3>
+                    <button id="add-bed-type-btn" class="btn btn-primary">
+                        <i class="fa fa-bed mr-1"></i>
+                        添加床位类型
+                    </button>
+                </div>
+                <div id="bed-prices-list">
+                    <!-- 床位价位将通过 JavaScript 动态生成 -->
+                </div>
+                <button id="save-bed-prices-btn" class="btn btn-primary mt-4">
+                    <i class="fa fa-save mr-1"></i>
+                    保存价位
+                </button>
+            </div>
+            
+            <!-- 超时提醒规则 -->
+            <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">超时提醒规则</h3>
+                    <button id="add-overtime-rule-btn" class="btn btn-primary">
+                        <i class="fa fa-plus mr-1"></i>
+                        添加规则
+                    </button>
+                </div>
+                <div id="overtime-rules-list">
+                    <!-- 超时提醒规则将通过 JavaScript 动态生成 -->
+                </div>
+                <button id="save-overtime-rules-btn" class="btn btn-primary mt-4">
+                    <i class="fa fa-save mr-1"></i>
+                    保存规则
+                </button>
+            </div>
+        </section>
+    </main>
+    
+    <!-- 添加房间模态框 -->
+    <div id="add-room-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">添加房间</h2>
+                <button id="close-add-room-modal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="add-room-form">
+                <div class="mb-4">
+                    <label for="room-number" class="block text-sm font-medium text-gray-700 mb-1">房间号 <span class="text-danger">*</span></label>
+                    <input type="text" id="room-number" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div class="mb-4">
+                    <label for="bed-count" class="block text-sm font-medium text-gray-700 mb-1">床位数 <span class="text-danger">*</span></label>
+                    <input type="number" id="bed-count" min="1" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                </div>
+                <div class="mb-4">
+                    <label for="room-type" class="block text-sm font-medium text-gray-700 mb-1">房间类型 <span class="text-danger">*</span></label>
+                    <select id="room-type" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="standard">标准房</option>
+                        <option value="premium">高级房</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label for="room-gender-type" class="block text-sm font-medium text-gray-700 mb-1">性别类型 <span class="text-danger">*</span></label>
+                    <select id="room-gender-type" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="mixed">混住</option>
+                        <option value="male-only">全男</option>
+                        <option value="female-only">全女</option>
+                    </select>
+                </div>
+                <div class="mt-6">
+                    <button type="submit" class="w-full bg-primary hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200">
+                        保存房间
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 添加客人模态框 -->
+    <div id="add-guest-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 overflow-y-auto">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 my-8">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">添加客人</h2>
+                <button id="close-add-guest-modal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="add-guest-form">
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="guest-name" class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-danger">*</span></label>
+                        <input type="text" id="guest-name" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="guest-gender" class="block text-sm font-medium text-gray-700 mb-1">性别 <span class="text-danger">*</span></label>
+                        <select id="guest-gender" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="guest-ethnicity" class="block text-sm font-medium text-gray-700 mb-1">民族 <span class="text-danger">*</span></label>
+                    <select id="guest-ethnicity" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="汉">汉</option>
+                        <option value="维吾尔">维吾尔</option>
+                        <option value="哈萨克">哈萨克</option>
+                        <option value="回">回</option>
+                        <option value="柯尔克孜">柯尔克孜</option>
+                        <option value="蒙古">蒙古</option>
+                        <option value="塔吉克">塔吉克</option>
+                        <option value="锡伯">锡伯</option>
+                        <option value="满">满</option>
+                        <option value="乌孜别克">乌孜别克</option>
+                        <option value="俄罗斯">俄罗斯</option>
+                        <option value="达斡尔">达斡尔</option>
+                        <option value="塔塔尔">塔塔尔</option>
+                    </select>
+                </div>
+                <div class="hidden">
+                    <label for="guest-age" class="block text-sm font-medium text-gray-700 mb-1">年龄 <span class="text-danger">*</span></label>
+                    <input type="number" id="guest-age" min="0" max="150" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="18">
+                </div>
+                <div class="mb-4">
+                    <label for="guest-room" class="block text-sm font-medium text-gray-700 mb-1">房间 <span class="text-danger">*</span></label>
+                    <select id="guest-room" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">请选择房间</option>
+                        <!-- 房间选项将通过 JavaScript 动态生成 -->
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label for="guest-bed" class="block text-sm font-medium text-gray-700 mb-1">床位 <span class="text-danger">*</span></label>
+                    <select id="guest-bed" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="">请选择床位</option>
+                        <!-- 床位选项将通过 JavaScript 动态生成 -->
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="checkin-date" class="block text-sm font-medium text-gray-700 mb-1">入住日期 <span class="text-danger">*</span></label>
+                        <input type="date" id="checkin-date" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="checkin-time" class="block text-sm font-medium text-gray-700 mb-1">入住时间 <span class="text-danger">*</span></label>
+                        <input type="time" id="checkin-time" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="checkout-date" class="block text-sm font-medium text-gray-700 mb-1">退房日期 <span class="text-danger">*</span></label>
+                        <input type="date" id="checkout-date" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    <div>
+                        <label for="checkout-time" class="block text-sm font-medium text-gray-700 mb-1">退房时间 <span class="text-danger">*</span></label>
+                        <input type="time" id="checkout-time" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                </div>
+                <!-- 自定义字段将通过 JavaScript 动态添加 -->
+                <div id="custom-fields-container" class="mb-4"></div>
+                <div class="mt-6">
+                    <button type="submit" class="w-full bg-primary hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200">
+                        保存客人信息
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- 批量导入模态框 -->
+    <div id="import-guest-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-900">批量导入客人</h2>
+                <button id="close-import-guest-modal" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="mb-4">
+                <label for="guest-import-file" class="block text-sm font-medium text-gray-700 mb-1">上传Excel文件 <span class="text-danger">*</span></label>
+                <input type="file" id="guest-import-file" accept=".xlsx,.xls" required class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+            </div>
+            <div class="mb-4">
+                <p class="text-sm text-gray-600">请确保Excel文件包含以下列：姓名, 性别, 民族, 年龄, 房间号, 床位号, 床位类型, 入住日期, 入住时间, 退房日期, 退房时间</p>
+            </div>
+            <div class="mt-6">
+                <button id="confirm-import-btn" class="w-full bg-primary hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors duration-200">
+                    开始导入
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 通知面板 -->
+    <div id="notifications-panel" class="fixed bottom-4 right-4 w-80 bg-white rounded-lg shadow-xl overflow-hidden z-50 hidden">
+        <div class="bg-primary text-white p-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-semibold">通知</h3>
+                <button id="close-notifications-panel" class="text-white hover:text-gray-200">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+        </div>
+        <div id="notifications-list" class="max-h-60 overflow-y-auto">
+            <!-- 通知将通过 JavaScript 动态生成 -->
+        </div>
+    </div>
+    
+    <!-- 通知组件 -->
+    <div id="notification-container" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50"></div>
+    
+    <script>
+        // 全局变量
+        let rooms = [];
+        let guests = [];
+        let bedTypes = [];
+        let customFields = [];
+        let overtimeRules = [];
+        let notifications = [];
+        let currentPage = 1;
+        let guestsPerPage = 10;
+        let importedData = null;
+        
+        // 初始化数据
+        function initData() {
+            // 从 localStorage 加载数据
+            const savedRooms = localStorage.getItem('hostel-rooms');
+            const savedGuests = localStorage.getItem('hostel-guests');
+            const savedBedTypes = localStorage.getItem('hostel-bed-types');
+            const savedCustomFields = localStorage.getItem('hostel-custom-fields');
+            const savedOvertimeRules = localStorage.getItem('hostel-overtime-rules');
+            const savedNotifications = localStorage.getItem('hostel-notifications');
+            
+            // 如果没有保存的数据，初始化一些示例数据
+            if (!savedRooms || !savedGuests || !savedBedTypes || !savedCustomFields || !savedOvertimeRules) {
+                createSampleData();
+            } else {
+                // 加载保存的数据
+                rooms = JSON.parse(savedRooms);
+                guests = JSON.parse(savedGuests);
+                bedTypes = JSON.parse(savedBedTypes);
+                customFields = JSON.parse(savedCustomFields);
+                overtimeRules = JSON.parse(savedOvertimeRules);
+                notifications = savedNotifications ? JSON.parse(savedNotifications) : [];
+            }
+        }
+        
+        // 保存数据到 localStorage
+        function saveData() {
+            localStorage.setItem('hostel-rooms', JSON.stringify(rooms));
+            localStorage.setItem('hostel-guests', JSON.stringify(guests));
+            localStorage.setItem('hostel-bed-types', JSON.stringify(bedTypes));
+            localStorage.setItem('hostel-custom-fields', JSON.stringify(customFields));
+            localStorage.setItem('hostel-overtime-rules', JSON.stringify(overtimeRules));
+            localStorage.setItem('hostel-notifications', JSON.stringify(notifications));
+        }
+        
+        // 创建示例数据
+        function createSampleData() {
+            // 初始化床位类型
+            bedTypes = [
+                { id: 'bed-type-0', type: 'standard', name: '标准床位', price: 50 },
+                { id: 'bed-type-1', type: 'premium', name: '高级床位', price: 80 }
+            ];
+            
+            // 初始化自定义字段
+            customFields = [
+                { id: 'custom-field-0', name: '身份证号', type: 'text', target: 'guest' },
+                { id: 'custom-field-1', name: '联系电话', type: 'text', target: 'guest' },
+                { id: 'custom-field-2', name: '备注', type: 'textarea', target: 'guest' }
+            ];
+            
+            // 初始化超时规则
+            overtimeRules = [
+                { id: 'overtime-rule-0', hours: 1, fine: 10 },
+                { id: 'overtime-rule-1', hours: 3, fine: 20 },
+                { id: 'overtime-rule-2', hours: 6, fine: 30 },
+                { id: 'overtime-rule-3', hours: 12, fine: 50 },
+                { id: 'overtime-rule-4', hours: 24, fine: 100 }
+            ];
+            
+            // 初始化房间数据
+            rooms = [
+                { id: 'room-0', roomNumber: '101', bedCount: 4, roomType: 'standard', genderType: 'mixed', cleaned: true, beds: {} },
+                { id: 'room-1', roomNumber: '102', bedCount: 4, roomType: 'standard', genderType: 'mixed', cleaned: false, beds: {} },
+                { id: 'room-2', roomNumber: '103', bedCount: 4, roomType: 'standard', genderType: 'male-only', cleaned: true, beds: {} },
+                { id: 'room-3', roomNumber: '104', bedCount: 4, roomType: 'standard', genderType: 'female-only', cleaned: true, beds: {} },
+                { id: 'room-4', roomNumber: '201', bedCount: 2, roomType: 'premium', genderType: 'mixed', cleaned: true, beds: {} },
+                { id: 'room-5', roomNumber: '202', bedCount: 2, roomType: 'premium', genderType: 'male-only', cleaned: true, beds: {} },
+                { id: 'room-6', roomNumber: '203', bedCount: 2, roomType: 'premium', genderType: 'female-only', cleaned: false, beds: {} },
+                { id: 'room-7', roomNumber: '301', bedCount: 2, roomType: 'premium', genderType: 'mixed', cleaned: true, beds: {} }
+            ];
+            
+            // 创建一些示例客人
+            const guestNames = ["张三", "李四", "王五", "赵六", "钱七", "孙八", "周九", "吴十"];
+            const genders = ["男", "女"];
+            const ethnicities = ["汉", "维吾尔", "哈萨克", "回", "柯尔克孜", "蒙古", "塔吉克", "锡伯", "满", "乌孜别克", "俄罗斯", "达斡尔", "塔塔尔"];
+            
+            for (let i = 0; i < 15; i++) {
+                const roomIndex = Math.floor(Math.random() * rooms.length);
+                const room = rooms[roomIndex];
+                const bedType = room.roomType;
+                const bedNumber = Math.floor(Math.random() * room.bedCount) + 1;
+                const bedId = `${room.id}-${bedType}-${bedNumber}`;
+                
+                // 检查床位是否已被占用
+                const isBedOccupied = guests.some(guest => 
+                    guest.roomId === room.id && 
+                    guest.bedId === bedId && 
+                    guest.status === "checked-in"
+                );
+                
+                if (isBedOccupied) continue;
+                
+                const checkInDate = new Date();
+                checkInDate.setDate(checkInDate.getDate() - Math.floor(Math.random() * 5));
+                
+                const checkOutDate = new Date(checkInDate);
+                checkOutDate.setDate(checkOutDate.getDate() + Math.floor(Math.random() * 7) + 1);
+                
+                // 随机设置一些客人为超时
+                const isOverdue = i % 5 === 0;
+                if (isOverdue) {
+                    checkOutDate.setDate(checkOutDate.getDate() - 2);
+                }
+                
+                const guest = {
+                    id: `guest-${i.toString().padStart(3, '0')}`,
+                    name: guestNames[Math.floor(Math.random() * guestNames.length)],
+                    gender: genders[Math.floor(Math.random() * genders.length)],
+                    ethnicity: ethnicities[Math.floor(Math.random() * ethnicities.length)],
+                    age: Math.floor(Math.random() * 50) + 18,
+                    roomId: room.id,
+                    roomNumber: room.roomNumber,
+                    bedId: bedId,
+                    bedNumber: bedNumber,
+                    bedType: bedType,
+                    checkInTime: checkInDate.toISOString(),
+                    expectedCheckOutTime: checkOutDate.toISOString(),
+                    actualCheckOutTime: null,
+                    status: isOverdue ? "overdue" : "checked-in",
+                    customFields: []
+                };
+                
+                guests.push(guest);
+            }
+            
+            // 保存数据
+            saveData();
+        }
+        
+        // 初始化应用
+        function initApp() {
+            // 初始化数据
+            initData();
+            
+            // 初始化页面
+            updateRoomsContainer();
+            updateAvailableBedsCount();
+            initBedAvailabilityChart();
+            initRoomOccupancyChart();
+            updateRecentGuestsTable();
+            updateGuestsTable();
+            updatePagination();
+            updateOverdueList();
+            updateCustomFieldsList();
+            updateBedPrices();
+            updateOvertimeRules();
+            updateNotifications();
+            
+            // 初始化事件监听器
+            initEventListeners();
+            
+            // 设置定时检查超时客人
+            setInterval(checkOverdueGuests, 60000);
+        }
+        
+        // 初始化事件监听器
+        function initEventListeners() {
+            // 添加房间按钮
+            document.getElementById('add-room-btn').addEventListener('click', openAddRoomModal);
+            document.getElementById('close-add-room-modal').addEventListener('click', closeAddRoomModal);
+            document.getElementById('add-room-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitAddRoomForm();
+            });
+            
+            // 添加客人按钮
+            document.getElementById('add-guest-btn').addEventListener('click', openAddGuestModal);
+            document.getElementById('close-add-guest-modal').addEventListener('click', closeAddGuestModal);
+            document.getElementById('add-guest-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                submitAddGuestForm();
+            });
+            
+            // 客人房间选择事件
+            document.getElementById('guest-room').addEventListener('change', function() {
+                updateBedOptions(this.value);
+            });
+            
+            // 批量导入按钮
+            document.getElementById('import-guest-btn').addEventListener('click', openImportGuestModal);
+            document.getElementById('close-import-guest-modal').addEventListener('click', closeImportGuestModal);
+            document.getElementById('guest-import-file').addEventListener('change', handleGuestImportFile);
+            document.getElementById('confirm-import-btn').addEventListener('click', confirmImport);
+            
+            // 导出客人数据
+            document.getElementById('export-guest-btn').addEventListener('click', exportGuestData);
+            
+            // 清理所有超时客人
+            document.getElementById('clean-all-overdue-btn').addEventListener('click', cleanAllOverdueGuests);
+            
+            // 客人筛选事件
+            document.getElementById('guest-name-filter').addEventListener('input', filterGuests);
+            document.getElementById('guest-room-filter').addEventListener('input', filterGuests);
+            document.getElementById('guest-status-filter').addEventListener('change', filterGuests);
+            document.getElementById('guest-gender-filter').addEventListener('change', filterGuests);
+            document.getElementById('show-checked-out-guests').addEventListener('change', filterGuests);
+            document.getElementById('reset-guest-filter').addEventListener('click', resetGuestFilters);
+            
+            // 房间筛选事件
+            document.getElementById('room-number-filter').addEventListener('input', filterRooms);
+            document.getElementById('room-type-filter').addEventListener('change', filterRooms);
+            document.getElementById('room-gender-filter').addEventListener('change', filterRooms);
+            document.getElementById('reset-room-filter').addEventListener('click', resetRoomFilters);
+            
+            // 自定义字段事件
+            document.getElementById('add-custom-field-btn').addEventListener('click', addCustomField);
+            
+            // 床位价位事件
+            document.getElementById('add-bed-type-btn').addEventListener('click', addBedType);
+            document.getElementById('save-bed-prices-btn').addEventListener('click', saveBedPrices);
+            
+            // 超时规则事件
+            document.getElementById('add-overtime-rule-btn').addEventListener('click', addOvertimeRule);
+            document.getElementById('save-overtime-rules-btn').addEventListener('click', saveOvertimeRules);
+            
+            // 搜索功能
+            document.getElementById('search-input').addEventListener('input', handleSearch);
+            
+            // 通知面板
+            document.querySelector('.fa-bell').parentElement.addEventListener('click', toggleNotificationsPanel);
+            document.getElementById('close-notifications-panel').addEventListener('click', closeNotificationsPanel);
+        }
+        
+        // 更新超时客人列表
+        function updateOverdueList() {
+            const overdueGuests = guests.filter(guest => guest.status === "overdue");
+            document.getElementById('overdue-guests-count').textContent = overdueGuests.length;
+        }
+        
+        // 更新可用床位数量
+        function updateAvailableBedsCount() {
+            let totalBeds = 0;
+            let occupiedBeds = 0;
+            
+            rooms.forEach(room => {
+                totalBeds += room.bedCount;
+            });
+            
+            occupiedBeds = guests.filter(guest => guest.status === "checked-in" || guest.status === "overdue").length;
+            
+            const availableBeds = totalBeds - occupiedBeds;
+            document.getElementById('available-beds-count').textContent = availableBeds;
+        }
+        
+        // 初始化床位可用性图表
+        function initBedAvailabilityChart() {
+            const ctx = document.getElementById('bed-availability-chart').getContext('2d');
+            
+            let totalBeds = 0;
+            let occupiedBeds = 0;
+            
+            rooms.forEach(room => {
+                totalBeds += room.bedCount;
+            });
+            
+            occupiedBeds = guests.filter(guest => guest.status === "checked-in" || guest.status === "overdue").length;
+            
+            const availableBeds = totalBeds - occupiedBeds;
+            
+            if (window.bedAvailabilityChart) {
+                window.bedAvailabilityChart.destroy();
+            }
+            
+            window.bedAvailabilityChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['可用床位', '已占用'],
+                    datasets: [{
+                        data: [availableBeds, occupiedBeds],
+                        backgroundColor: ['#10B981', '#3B82F6'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 初始化房间入住率图表
+        function initRoomOccupancyChart() {
+            const ctx = document.getElementById('room-occupancy-chart').getContext('2d');
+            
+            let totalRooms = rooms.length;
+            let occupiedRooms = 0;
+            
+            rooms.forEach(room => {
+                const hasGuests = guests.some(guest => 
+                    guest.roomId === room.id && (guest.status === "checked-in" || guest.status === "overdue")
+                );
+                if (hasGuests) {
+                    occupiedRooms++;
+                }
+            });
+            
+            const availableRooms = totalRooms - occupiedRooms;
+            
+            if (window.roomOccupancyChart) {
+                window.roomOccupancyChart.destroy();
+            }
+            
+            window.roomOccupancyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['可用房间', '已入住'],
+                    datasets: [{
+                        label: '房间数量',
+                        data: [availableRooms, occupiedRooms],
+                        backgroundColor: ['#10B981', '#3B82F6'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新最近入住客人表格
+        function updateRecentGuestsTable() {
+            const recentGuestsTable = document.getElementById('recent-guests-table');
+            
+            // 按入住时间排序，取最近5个
+            const recentGuests = [...guests]
+                .filter(guest => guest.status === "checked-in" || guest.status === "overdue")
+                .sort((a, b) => new Date(b.checkInTime) - new Date(a.checkInTime))
+                .slice(0, 5);
+            
+            if (recentGuests.length === 0) {
+                recentGuestsTable.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">暂无客人入住</td></tr>';
+                return;
+            }
+            
+            let html = '';
+            recentGuests.forEach(guest => {
+                const checkInDate = new Date(guest.checkInTime);
+                const checkInTimeStr = `${checkInDate.getFullYear()}-${(checkInDate.getMonth() + 1).toString().padStart(2, '0')}-${checkInDate.getDate().toString().padStart(2, '0')} ${checkInDate.getHours().toString().padStart(2, '0')}:${checkInDate.getMinutes().toString().padStart(2, '0')}`;
+                
+                let statusClass = "guest-checked-in";
+                let statusText = "已入住";
+                if (guest.status === "overdue") {
+                    statusClass = "guest-overdue";
+                    statusText = "已超时";
+                }
+                
+                html += `
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">${guest.name}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-500">${guest.roomNumber}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-500">${checkInTimeStr}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusClass}">
+                                ${statusText}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            recentGuestsTable.innerHTML = html;
+        }
+        
+        // 更新房间容器
+        function updateRoomsContainer() {
+            const roomsContainer = document.getElementById('rooms-container');
+            
+            if (rooms.length === 0) {
+                roomsContainer.innerHTML = '<p class="text-gray-500 text-center py-4 col-span-full">暂无房间信息</p>';
+                return;
+            }
+            
+            let html = '';
+            rooms.forEach(room => {
+                const occupiedBeds = guests.filter(guest => 
+                    guest.roomId === room.id && (guest.status === "checked-in" || guest.status === "overdue")
+                ).length;
+                
+                const totalBeds = room.bedCount;
+                
+                const statusClass = occupiedBeds === 0 ? "bg-secondary" : 
+                                   occupiedBeds === totalBeds ? "bg-warning" : "bg-primary";
+                
+                // 自动判断房间性别类型
+                const roomGuests = guests.filter(guest => 
+                    guest.roomId === room.id && (guest.status === "checked-in" || guest.status === "overdue")
+                );
+                let genderType = "空房";
+                if (roomGuests.length > 0) {
+                    const genders = [...new Set(roomGuests.map(guest => guest.gender))];
+                    if (genders.length === 1) {
+                        genderType = genders[0] === "男" ? "全男" : "全女";
+                    } else {
+                        genderType = "混住";
+                    }
+                }
+                
+                // 性别类型颜色
+                let genderTypeClass = "bg-gray-100 text-gray-800";
+                if (genderType === "全男") {
+                    genderTypeClass = "bg-blue-100 text-blue-800";
+                } else if (genderType === "全女") {
+                    genderTypeClass = "bg-pink-100 text-pink-800";
+                } else if (genderType === "混住") {
+                    genderTypeClass = "bg-purple-100 text-purple-800";
+                }
+                
+                // 生成床位HTML
+                let bedsHtml = '';
+                let bedIndex = 1;
+                
+                const bedType = room.roomType;
+                for (let i = 0; i < room.bedCount; i++) {
+                    const bedKey = `${bedType}-${i + 1}`;
+                    const bedId = `${room.id}-${bedType}-${i + 1}`;
+                    const isOccupied = guests.some(guest => 
+                        guest.roomId === room.id && 
+                        guest.bedId === bedId && 
+                        (guest.status === "checked-in" || guest.status === "overdue")
+                    );
+                    
+                    // 使用房间对象中存储的维修状态，默认false
+                    const isMaintenance = room.beds && room.beds[bedKey] ? room.beds[bedKey].maintenance : false;
+                    
+                    // 根据床位类型设置基础颜色
+                    let baseColor = '';
+                    if (bedType === 'premium') {
+                        baseColor = '#3B82F6'; // 高级床位蓝色
+                    } else {
+                        baseColor = '#10B981'; // 标准床位绿色
+                    }
+                    
+                    // 根据床位状态调整颜色
+                    let bedClass = '';
+                    let bgColor = baseColor;
+                    
+                    if (isMaintenance) {
+                        bedClass = 'bed-maintenance';
+                        bgColor = '#F59E0B'; // 维修状态黄色
+                    } else if (isOccupied) {
+                        // 检查是否超时
+                        const guest = guests.find(g => 
+                            g.roomId === room.id && g.bedId === bedId && 
+                            (g.status === "checked-in" || g.status === "overdue")
+                        );
+                        
+                        if (guest && guest.status === "overdue") {
+                            bgColor = '#EF4444'; // 超时状态红色
+                        } else {
+                            bgColor = '#F59E0B'; // 正常入住黄色
+                        }
+                    }
+                    
+                    // 获取当前床位的客人信息
+                    const bedGuest = guests.find(g => 
+                        g.roomId === room.id && g.bedId === bedId && 
+                        (
